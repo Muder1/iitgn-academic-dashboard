@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../Context/AuthContext';
 import axios from 'axios';
+import CourseSelect from '../components/CourseSelect';
 
 // Convert Full Name to abbreviation for frontend comparison
 const getBranchAbbrev = (name) => {
@@ -269,12 +270,13 @@ export default function SemesterPlanner() {
           <form onSubmit={handleAddCourse} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Select Course</label>
-              <select className="w-full p-2 border rounded bg-gray-50 text-sm" value={formData.courseId} onChange={(e) => setFormData({...formData, courseId: e.target.value})}>
-                {courses.map(c => <option key={c.id} value={c.id}>{c.code} - {c.title}</option>)}
-              </select>
-            </div>
-            
-            <div>
+              <CourseSelect
+                courses={courses}
+                value={formData.courseId}
+                onChange={(courseId) => setFormData({ ...formData, courseId })}
+              />
+            </div>            
+          <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Target Semester</label>
               <select className="w-full p-2 border rounded bg-gray-50" value={formData.semester} onChange={(e) => setFormData({...formData, semester: e.target.value})}>
                 {[1, 2, 3, 4, 5, 6, 7, 8].map(num => <option key={num} value={num}>Semester {num}</option>)}

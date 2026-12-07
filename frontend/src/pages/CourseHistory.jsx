@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../Context/AuthContext';
 import axios from 'axios';
+import CourseSelect from '../components/CourseSelect';
 
 export default function CourseHistory() {
   const { currentUser } = useAuth();
@@ -202,11 +203,12 @@ export default function CourseHistory() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Select Course</label>
-              <select className="w-full p-2 border rounded bg-gray-50 text-sm" value={formData.courseId} onChange={(e) => setFormData({...formData, courseId: e.target.value})}>
-                {courses.map(c => <option key={c.id} value={c.id}>{c.code} - {c.title}</option>)}
-              </select>
+              <CourseSelect
+                courses={courses}
+                value={formData.courseId}
+                onChange={(courseId) => setFormData({ ...formData, courseId })}
+              />
             </div>
-            
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
