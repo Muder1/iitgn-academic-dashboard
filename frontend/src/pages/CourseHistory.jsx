@@ -24,6 +24,25 @@ export default function CourseHistory() {
   const [openSemesters, setOpenSemesters] = useState({});
 
   const gradingScale = ['A+', 'A', 'A-', 'B', 'B-','C', 'C-', 'D', 'P', 'F'];
+  const gradePoints = { 'A+': 11, 'A': 10, 'A-': 9, 'B': 8, 'B-': 7, 'C': 6, 'C-': 5, 'D': 4, 'F': 0 };
+
+  const calculateSemesterSPI = (semRecords) => {
+    let totalPoints = 0;
+    let gradedCredits = 0;
+
+    semRecords.forEach(r => {
+      const credits = Number(r.course?.credits) || 0;
+      const points = gradePoints[r.grade];
+
+      // Skips 'P', 0-credit courses, and explicitly ungraded courses
+      if (r.isGraded !== false && points !== undefined && credits > 0) {
+        totalPoints += credits * points;
+        gradedCredits += credits;
+      }
+    });
+
+    return gradedCredits > 0 ? (totalPoints / gradedCredits).toFixed(2) : 'N/A';
+  };
 
   const fetchData = async () => {
     try {
@@ -249,7 +268,7 @@ export default function CourseHistory() {
           </form>
         </div>
 
-        {/* Semster History */}
+        {/* Semester History */}
         <div className="space-y-4">
           <h3 className="font-bold text-lg mb-4 text-gray-700">History by Semester</h3>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => {
@@ -257,18 +276,25 @@ export default function CourseHistory() {
             if (semRecords.length === 0) return null; 
             const isOpen = openSemesters[sem];
             
-            // CALCULATE CREDITS PER SEMESTER HERE
+            // CALCULATE CREDITS & SPI PER SEMESTER
             const semCredits = semRecords.reduce((sum, r) => sum + (r.course?.credits || 0), 0);
+            const semSPI = calculateSemesterSPI(semRecords);
             
             return (
               <div key={sem} className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden transition-all duration-300">
                 <button onClick={() => toggleSemester(sem)} className="w-full flex justify-between items-center p-5 bg-white hover:bg-gray-50 transition-colors font-bold text-gray-800">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span className="text-blue-600 bg-blue-50 px-3 py-1 rounded-md text-sm">Sem {sem}</span>
                     <span className="text-gray-600 text-sm font-bold">{semCredits} Credits</span>
                     <span className="text-gray-400 text-sm font-normal hidden sm:block">• {semRecords.length} courses</span>
                   </div>
-                  <svg className={`w-5 h-5 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-bold text-green-700 bg-green-50 border border-green-200 px-2.5 py-1 rounded-md">
+                      SPI: {semSPI}
+                    </span>
+                    <svg className={`w-5 h-5 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                  </div>
                 </button>
                 
                 <div className={`grid transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
