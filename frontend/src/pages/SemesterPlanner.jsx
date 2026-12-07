@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../Context/AuthContext';
 import axios from 'axios';
 
-//  Convert Full Name to abbreviation for frontend comparison
+// Convert Full Name to abbreviation for frontend comparison
 const getBranchAbbrev = (name) => {
   const reverseMap = {
     'Computer Science & Engineering': 'CSE',
@@ -17,6 +17,8 @@ const getBranchAbbrev = (name) => {
   return reverseMap[name] || name?.toUpperCase();
 };
 
+const gradingScale = ['A+', 'A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'P', 'F'];
+
 export default function SemesterPlanner() {
   const { currentUser } = useAuth();
   const [courses, setCourses] = useState([]);
@@ -29,6 +31,11 @@ export default function SemesterPlanner() {
   
   const [formData, setFormData] = useState({ courseId: '', semester: '2', isHonors: false, minorTrack: '' });
   const [openSemesters, setOpenSemesters] = useState({});
+
+  // Bulk Complete Modal State
+  const [completeModalSem, setCompleteModalSem] = useState(null);
+  const [bulkItems, setBulkItems] = useState([]); // [{ id, code, title, credits, selected, grade }]
+  const [submittingBulk, setSubmittingBulk] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -51,9 +58,7 @@ export default function SemesterPlanner() {
         .sort((a, b) => a.semester - b.semester);
       setPlannedRecords(planned);
       
-      // Store the user's abbreviation for the UI logic
       setUserAbbrev(getBranchAbbrev(dashboardRes.data.user?.discipline));
-
       setHonorsDeclared(specRes.data.declarations.honors || false);
       setDeclaredMinors(specRes.data.declarations.declaredMinors || []);
       
@@ -69,7 +74,6 @@ export default function SemesterPlanner() {
     let bName = course?.basket?.name || 'Uncategorized';
     const cBranches = course?.branches || [];
     
-    // Cross-Branch Interception Rule
     if ((bName === 'Core' || bName === 'Discipline Core') && cBranches.length > 0 && !cBranches.includes(userAbbrev)) {
       return 'Open Elective';
     }
@@ -122,8 +126,134 @@ export default function SemesterPlanner() {
     }
   };
 
+  // --- BULK COMPLETE HANDLERS ---
+  const openCompleteModal = (sem, semRecords) => {
+    setCompleteModalSem(sem);
+    setBulkItems(
+      semRecords.map(r => ({
+        id: r.id,
+        code: r.course?.code,
+        title: r.course?.title,
+        credits: r.course?.credits || 0,
+        selected: true,
+        grade: 'A'
+      }))
+    );
+  };
+
+  const toggleBulkItem = (id) => {
+    setBulkItems(prev =>
+      prev.map(item => item.id === id ? { ...item, selected: !item.selected } : item)
+    );
+  };
+
+  const updateBulkGrade = (id, grade) => {
+    setBulkItems(prev =>
+      prev.map(item => item.id === id ? { ...item, grade } : item)
+    );
+  };
+
+  const handleBulkCompleteSubmit = async (e) => {
+    e.preventDefault();
+    const selectedItems = bulkItems
+      .filter(item => item.selected)
+      .map(item => ({ id: item.id, grade: item.grade }));
+
+    if (selectedItems.length === 0) {
+      alert('Select at least one course to move to Course History.');
+      return;
+    }
+
+    setSubmittingBulk(true);
+    try {
+      const token = await currentUser.getIdToken();
+      await axios.put(
+        `${import.meta.env.VITE_API_URL}/api/records/complete-bulk`,
+        { items: selectedItems },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setCompleteModalSem(null);
+      setBulkItems([]);
+      fetchData();
+    } catch (error) {
+      alert(error.response?.data?.error || 'Failed to move courses to history.');
+    } finally {
+      setSubmittingBulk(false);
+    }
+  };
+
+  const selectedCount = bulkItems.filter(item => item.selected).length;
+
   return (
-    <div className="max-w-5xl mx-auto p-4 md:p-8 mt-4 md:mt-10">
+    <div className="max-w-5xl mx-auto p-4 md:p-8 mt-4 md:mt-10 relative">
+      
+      {/* BULK COMPLETE SEMESTER MODAL */}
+      {completeModalSem !== null && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[85vh] flex flex-col">
+            <h3 className="text-xl font-bold text-blue-900">Complete Semester {completeModalSem}</h3>
+            <p className="text-xs text-gray-500 mt-1 mb-4">
+              Select the courses you finished and enter your final grades. Unchecked courses will remain in your planner.
+            </p>
+
+            <form onSubmit={handleBulkCompleteSubmit} className="flex flex-col flex-1 overflow-hidden">
+              <div className="space-y-2.5 overflow-y-auto pr-1 flex-1">
+                {bulkItems.map(item => (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between gap-3 p-3 rounded-lg border transition ${
+                      item.selected ? 'bg-gray-50 border-gray-200' : 'bg-gray-100/60 border-gray-100 opacity-60'
+                    }`}
+                  >
+                    <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={item.selected}
+                        onChange={() => toggleBulkItem(item.id)}
+                        className="w-4 h-4 rounded text-blue-600 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-gray-800">{item.code}</div>
+                        <div className="text-xs text-gray-500 truncate">{item.title} ({item.credits} Cr)</div>
+                      </div>
+                    </label>
+
+                    <select
+                      disabled={!item.selected}
+                      value={item.grade}
+                      onChange={(e) => updateBulkGrade(item.id, e.target.value)}
+                      className="p-1.5 border border-blue-200 rounded text-sm font-bold text-blue-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
+                    >
+                      {gradingScale.map(g => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t mt-4">
+                <button
+                  type="button"
+                  onClick={() => setCompleteModalSem(null)}
+                  disabled={submittingBulk}
+                  className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 font-bold rounded hover:bg-gray-200 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingBulk || selectedCount === 0}
+                  className="flex-1 px-4 py-2 bg-green-600 text-white font-bold rounded hover:bg-green-700 transition disabled:opacity-50"
+                >
+                  {submittingBulk ? 'Moving...' : `Move ${selectedCount} to History`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-3xl font-bold text-blue-900">Semester Planner</h2>
@@ -218,12 +348,9 @@ export default function SemesterPlanner() {
                               <div>
                                 <div className="flex items-center gap-2 mb-1">
                                   <span className="font-bold text-gray-800 text-sm">{record.course?.code}</span>
-                                  
-                                  {/* DYNAMIC BASKET RENDER HERE */}
                                   <span className="text-[10px] uppercase font-bold text-gray-500 border px-1 rounded">
                                     {getDisplayBasket(record.course)}
                                   </span>
-                                  
                                   {record.isHonors && <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded">HONORS</span>}
                                   {record.minorTrack && <span className="bg-orange-100 text-orange-700 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase">{record.minorTrack} MINOR</span>}
                                 </div>
@@ -236,6 +363,17 @@ export default function SemesterPlanner() {
                               </div>
                             </div>
                           ))}
+
+                          {/* COMPLETE SEMESTER BUTTON */}
+                          <div className="pt-2 border-t border-gray-100 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => openCompleteModal(sem, semRecords)}
+                              className="text-xs font-bold bg-green-50 text-green-700 border border-green-200 px-4 py-2 rounded-lg hover:bg-green-100 transition"
+                            >
+                              ✓ Complete Semester {sem} & Move to History
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

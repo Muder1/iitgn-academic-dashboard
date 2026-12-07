@@ -62,6 +62,43 @@ router.delete('/:id', verifyIITGN, async (req, res) => {
   }
 });
 
+// PUT /api/records/complete-bulk - Move multiple planned courses to COMPLETED
+router.put('/complete-bulk', verifyIITGN, async (req, res) => {
+  try {
+    const { items } = req.body; // Expects [{ id, grade }, ...]
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'No courses selected to complete.' });
+    }
+
+    const validGrades = ['A+', 'A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'P', 'F'];
+
+    await prisma.$transaction(
+      items.map((item) => {
+        const grade = validGrades.includes(item.grade) ? item.grade : 'A';
+        const isGraded = !['P', 'F'].includes(grade);
+
+        return prisma.academicRecord.updateMany({
+          where: {
+            id: item.id,
+            userId: req.user.uid // Ensures users can only update their own records
+          },
+          data: {
+            status: 'COMPLETED',
+            grade,
+            isGraded
+          }
+        });
+      })
+    );
+
+    res.status(200).json({ message: `Moved ${items.length} course(s) to history.` });
+  } catch (error) {
+    console.error('Bulk complete error:', error);
+    res.status(500).json({ error: 'Failed to complete semester.' });
+  }
+});
+
 // ==========================================
 // PUT /api/records/:id - Update a record
 // ==========================================
