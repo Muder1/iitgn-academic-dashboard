@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
+
 export default function CourseSelect({ courses, value, onChange, placeholder = 'Type course code or title...' }) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -25,15 +26,32 @@ export default function CourseSelect({ courses, value, onChange, placeholder = '
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const filteredCourses = courses.filter((c) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      c.code.toLowerCase().includes(q) ||
-      c.title.toLowerCase().includes(q) ||
-      `${c.code} - ${c.title}`.toLowerCase().includes(q)
-    );
-  });
+ const filteredCourses = courses
+    .filter((c) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        c.code.toLowerCase().includes(q) ||
+        c.title.toLowerCase().includes(q) ||
+        `${c.code} - ${c.title}`.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return a.code.localeCompare(b.code);
+
+      const getScore = (course) => {
+        const code = course.code.toLowerCase();
+        const title = course.title.toLowerCase();
+        if (code.startsWith(q)) return 0; // Exact prefix match on code (e.g. "EE 201")
+        if (code.includes(q)) return 1;   // Partial match on code
+        if (title.startsWith(q)) return 2; // Prefix match on title
+        return 3;                          // Partial match on title (e.g. "Engineering")
+      };
+
+      const diff = getScore(a) - getScore(b);
+      return diff !== 0 ? diff : a.code.localeCompare(b.code);
+    });
 
   const handleSelect = (course) => {
     onChange(course.id);
