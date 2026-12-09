@@ -50,7 +50,7 @@ export default function Login() {
             <option value="CHE">Chemical Engineering</option>
             <option value="CSE">Computer Science & Eng.</option>
             <option value="EE">Electrical Engineering</option>
-            <option value="ICDT">Integrated Circuit Design</option>
+            <option value="ICDT">Integrated Circuit Design and Technology</option>
             <option value="MSE">Materials Engineering</option>
             <option value="ME">Mechanical Engineering</option>
           </select>

@@ -13,7 +13,7 @@ const getBranchAbbrev = (name) => {
     'Chemical Engineering': 'CL',
     'Materials Engineering': 'MSE',
     'Artificial Intelligence': 'AI',
-    'Integrated Circuit Design': 'ICDT'
+    'Integrated Circuit Design and Technology': 'ICDT'
   };
   return reverseMap[name] || name?.toUpperCase();
 };

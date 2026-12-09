@@ -28,7 +28,7 @@ const getFullBranchName = (abbreviation) => {
     'CL': 'Chemical Engineering',
     'MSE': 'Materials Engineering',
     'AI': 'Artificial Intelligence',
-    'ICDT': 'Integrated Circuit Design'
+    'ICDT': 'Integrated Circuit Design and Technology'
   };
   return branchMap[abbreviation?.toUpperCase()] || abbreviation;
 };
@@ -40,7 +40,7 @@ const getAbsoluteTotal = (year, branchName) => {
     return branchName === 'Civil Engineering' ? 171 : 173;
   } else {
     // 2022-2024 Cohort logic
-    if (['Electrical Engineering', 'Artificial Intelligence', 'Mechanical Engineering', 'Integrated Circuit Design'].includes(branchName)) {
+    if (['Electrical Engineering', 'Artificial Intelligence', 'Mechanical Engineering', 'Integrated Circuit Design and Technology'].includes(branchName)) {
       return 172; 
     }
     return 170; // Standard for CS, CE, CL, MSE

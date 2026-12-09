@@ -15,7 +15,7 @@ const getFullBranchName = (abbreviation) => {
     'CL': 'Chemical Engineering',
     'MSE': 'Materials Engineering',
     'AI': 'Artificial Intelligence',
-    'ICDT': 'Integrated Circuit Design'
+    'ICDT': 'Integrated Circuit Design and Technology'
   };
   return branchMap[abbreviation?.toUpperCase()] || abbreviation;
 };
@@ -30,7 +30,7 @@ const getBranchAbbrev = (name) => {
     'Chemical Engineering': 'CL',
     'Materials Engineering': 'MSE',
     'Artificial Intelligence': 'AI',
-    'Integrated Circuit Design': 'ICDT'
+    'Integrated Circuit Design and Technology': 'ICDT'
   };
   // If it's already an abbreviation, the map returns undefined, so we just uppercase it
   return reverseMap[name] || name?.toUpperCase();
@@ -41,7 +41,7 @@ const getAbsoluteTotal = (year, branchName) => {
   if (year >= 2025) {
     return branchName === 'Civil Engineering' ? 171 : 173;
   } else {
-    if (['Electrical Engineering', 'Artificial Intelligence', 'Mechanical Engineering', 'Integrated Circuit Design'].includes(branchName)) {
+    if (['Electrical Engineering', 'Artificial Intelligence', 'Mechanical Engineering', 'Integrated Circuit Design and Technology'].includes(branchName)) {
       return 172; 
     }
     return 170;
