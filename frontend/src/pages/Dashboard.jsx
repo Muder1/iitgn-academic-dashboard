@@ -91,7 +91,7 @@ export default function Dashboard() {
                   <option value="Chemical Engineering">Chemical Engineering</option>
                   <option value="Materials Engineering">Materials Engineering</option>
                   <option value="Artificial Intelligence">Artificial Intelligence</option>
-                  <option value="Integrated Circuit Design">Integrated Circuit Design</option>
+                  <option value="Integrated Circuit Design and Technology">Integrated Circuit Design and Technology</option>
                 </select>
               </div>
               
